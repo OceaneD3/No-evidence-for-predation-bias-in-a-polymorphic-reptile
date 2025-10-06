@@ -1,0 +1,240 @@
+---
+title: "Uta"
+author: "Oceane Da Cunha"
+date: "2025-06-20"
+output: html_document
+---
+```{r}
+#Loading the packages: 
+library(survival) #allows for survival and cox proportional hazards analysis
+library(survminer) #allows for plotting and some other analyses
+library(dplyr) #allows for pipelining function
+library(lme4)
+library(ggplot2)
+library(ggbreak)
+
+```
+
+```{r}
+#Loading the data
+Uta <- read.csv("UtaResults.csv")
+Uta2 <- read.csv("REU_LizardExperiment.csv")
+```
+
+```{r}
+#General description using Uta2
+
+#Attacks and morphs
+table(Uta2$Color, Uta2$Attacked)
+
+#Predator type
+table(Uta2$Color, Uta2$Predator)
+
+UtaPred <- subset(Uta2, Attacked == "Yes")
+
+table(UtaPred$Color, UtaPred$Predator)
+
+UtaPred <- UtaPred %>%
+  mutate(Color = factor(Color, levels = c("OT", "BT", "YT", "OH", "BH", "YH")))
+
+UtaPred <- UtaPred %>%
+  mutate(Predator = factor(Predator, levels = c("Bird", "Lizard", "Unknown", "Mammal")))
+
+ggplot(UtaPred, aes(x = Color, fill = Predator)) +
+  geom_bar(position = "stack") +
+  labs(x = "Color", y = "Count", fill = "Predator type") +
+  theme(plot.title = element_blank(),axis.title.x = element_blank()) +
+  theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
+        panel.background = element_blank(), axis.line = element_line(colour = "grey25")) +
+  theme(text = element_text(size = 15)) +
+  ylim(0,15)
+
+
+```
+
+
+
+```{r}
+###########Difference in predation between throat colors########################
+
+Throat <- subset(Uta, Treatment2 == "T")
+
+###Survival analysis
+
+#Fit survival data for morphs using the Kaplan-Meier method
+Surv_Throat <- Surv(time = Throat$Days_Survived, event = Throat$Attack, type=c('right'))
+
+#Looking at the different throat colors
+Cox1 <- coxph(Surv_Throat ~ Treatment1, data = Throat)
+summary(Cox1)
+
+fit1 <- survfit(Surv_Throat ~ Treatment1, data = Throat)
+summary(fit1)
+ggsurvplot(fit1, data = Throat,  pval = TRUE, pval.method = TRUE)
+
+ggsurvplot(fit1, data = Throat, 
+           pval = TRUE, pval.method = TRUE) 
+
+ggsave("ThroatSurv.pdf")
+
+###############################################################
+
+###Chi-square
+table1 <- table(Throat$Treatment1, Throat$Attack)
+head(table1)
+chisq.test(table1)
+
+```
+
+```{r}
+#############Difference in predation between throat and head coloration ############################################
+
+###Survival analysis
+
+#Fit survival data for morphs using the Kaplan-Meier method
+Surv_Loc <- Surv(time = Uta$Days_Survived, event = Uta$Attack, type=c('right'))
+
+#Looking at the different throat colors
+Cox2 <- coxph(Surv_Loc~ Treatment2, data = Uta)
+summary(Cox2)
+
+fit2 <- survfit(Surv_Loc ~ Treatment2, data = Uta)
+summary(fit2)
+ggsurvplot(fit2, data = Uta,  pval = TRUE, pval.method = TRUE)
+
+ggsave("ThroatHead.pdf")
+
+###############################################################
+
+###Chi-square
+table2 <- table(Uta$Treatment2, Uta$Attack)
+head(table2)
+chisq.test(table2)
+
+```
+```{r}
+#############Difference in predation between different colors in general ############################################
+
+###Survival analysis
+
+#Fit survival data for morphs using the Kaplan-Meier method
+Surv_Loc <- Surv(time = Uta$Days_Survived, event = Uta$Attack, type=c('right'))
+
+#Looking at the different throat colors
+Cox3 <- coxph(Surv_Loc~ Treatment3, data = Uta)
+summary(Cox3)
+
+fit3 <- survfit(Surv_Loc ~ Treatment3, data = Uta)
+summary(fit3)
+ggsurvplot(fit3, data = Uta,  pval = TRUE, pval.method = TRUE)
+
+ggsave("ColorSurvival.pdf")
+###############################################################
+
+###Chi-square
+table3 <- table(Uta$Treatment3, Uta$Attack)
+head(table3)
+chisq.test(table3)
+```
+
+
+
+```{r}
+#Survival analysis
+
+#Fit survival data for lifestage using the Kaplan-Meier method
+Survival1 <- Surv(time = Uta$Days_Survived, event = Uta$Attack, type=c('right'))
+summary(Survival1)
+
+
+#Looking at treatment
+fit.coxph_lifestage <- coxph(Survival1 ~ Treatment1, data = Uta)
+summary(fit.coxph_lifestage)
+ggforest(fit.coxph_lifestage, data = Uta)
+fit_lifestage <- survfit(Survival1 ~ Treatment1, data = Uta)
+summary(fit_lifestage)
+ggsurvplot(fit_lifestage, data = Uta, pval = TRUE, pval.method = TRUE)
+
+
+
+#Looking at throat versus head
+
+fit.coxph_lifestage2 <- coxph(Survival1 ~ Treatment2, data = Uta)
+summary(fit.coxph_lifestage2)
+ggforest(fit.coxph_lifestage2, data = Uta)
+fit_lifestage2 <- survfit(Survival1 ~ Treatment2, data = Uta)
+summary(fit_lifestage2)
+ggsurvplot(fit_lifestage2, data = Uta, pval = TRUE, pval.method = TRUE)
+
+```
+
+```{r}
+#Isolating throat colors
+Throat <- subset(Uta, Treatment2 == "T")
+
+#Fit survival data for morphs using the Kaplan-Meier method
+Surv_Throat <- Surv(time = Throat$Days_Survived, event = Throat$Attack, type=c('right'))
+
+#Looking at the different throat colors
+Cox1 <- coxph(Surv_Throat ~ Treatment1, data = Throat)
+summary(Cox1)
+
+fit1 <- survfit(Surv_Throat ~ Treatment1, data = Throat)
+summary(fit1)
+ggsurvplot(fit1, data = Throat,  pval = TRUE, pval.method = TRUE)
+
+```
+
+
+```{r}
+#Isolating head colors
+Head <- subset(Uta, Treatment2 == "H")
+
+#Fit survival data for morphs using the Kaplan-Meier method
+Surv_Head <- Surv(time = Head$Days_Survived, event = Head$Attack, type=c('right'))
+
+#Looking at the different head colors
+Cox2 <- coxph(Surv_Head ~ Treatment1, data = Head)
+summary(Cox2)
+
+fit2 <- survfit(Surv_Head ~ Treatment1, data = Head)
+summary(fit2)
+ggsurvplot(fit2, data = Head,  pval = TRUE, pval.method = TRUE)
+
+```
+
+```{r}
+#Looking at colors in general 
+
+#Fit survival data for morphs using the Kaplan-Meier method
+Surv_c <- Surv(time = Uta$Days_Survived, event = Uta$Attack, type=c('right'))
+
+#Looking at the different throat colors
+Cox3 <- coxph(Surv_c ~ Treatment3, data = Uta)
+summary(Cox3)
+
+fit3 <- survfit(Surv_c ~ Treatment3, data = Uta)
+summary(fit3)
+ggsurvplot(fit3, data = Uta,  pval = TRUE, pval.method = TRUE)
+
+```
+
+
+
+```{r}
+#Performing Chi-square for Treatment1 vs attack
+table1 <- table(Uta$Treatment1, Uta$Attack)
+head(table1)
+chisq.test(table1)
+
+#Performing Chi-square for Treatment2 vs attack
+table2 <- table(Uta$Treatment2, Uta$Attack)
+head(table2)
+chisq.test(table2)
+
+#Performing Chi-square for Treatment3 vs attack
+table3 <- table(Uta$Treatment3, Uta$Attack)
+head(table3)
+chisq.test(table3)
+```
+
